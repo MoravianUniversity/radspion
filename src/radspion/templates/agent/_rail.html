@@ -45,6 +45,16 @@
       <path d="M4.5 20.5C4.5 16.63 7.86 14 12 14C16.14 14 19.5 16.63 19.5 20.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
     </svg>
   </a>
+  <a
+    class="rail__link{% if endpoint == 'main.activity' %} rail__link--active{% endif %}"
+    href="{{ url_for('main.activity') }}"
+    aria-label="Field Activity"
+    data-tooltip="Field Activity"
+    {% if endpoint == 'main.activity' %}aria-current="page"{% endif %}
+  >
+    {# Figma "Star Podium Icon" (59:505), painted in currentColor via a mask. #}
+    <span class="rail__icon rail__icon--activity" aria-hidden="true"></span>
+  </a>
 
   <div class="rail__bottom">
     <span class="rail__sep" aria-hidden="true"></span>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<!--
+  Field Activity — static prototype of Figma "Radsipon - Desktop - Field Activity"
+  (file wNXLWEhSNgpQnVMc5o0DfA, node 54:178). Not wired to Flask; sample data is
+  the Figma copy. Shared chrome (canvas glow, header bar, panel fade, tokens) comes
+  from the production stylesheet; page-only rules live in field-activity.css.
+
+  Serve from the repo root so the ../../../src/... paths resolve, e.g.
+    python3 -m http.server 8002   →  http://localhost:8002/docs/ui/v2/field-activity.html
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Field Activity — Radspion</title>
+  <link rel="icon" href="../../../src/radspion/static/favicon.ico" sizes="any">
+
+  <link rel="preconnect" href="https://use.typekit.net" crossorigin>
+  <link rel="stylesheet" href="https://use.typekit.net/ibk6axw.css">
+
+  <link rel="stylesheet" href="../../../src/radspion/static/css/radspion-v2.css">
+  <link rel="stylesheet" href="field-activity.css">
+</head>
+<body class="page-v2 page-dashboard page-activity">
+
+  <div class="canvas">
+
+    <!-- Figma "HEADER BAR" (13:202) — markup from templates/agent/_topbar.html,
+         plus the design's agent id and avatar. -->
+    <header class="topbar">
+      <a class="topbar__logo" href="#">
+        <img src="field-activity-assets/rad-logo.svg" width="62" height="62" alt="Radspion dashboard">
+      </a>
+
+      <span class="topbar__sep topbar__sep--1"></span>
+
+      <div class="topbar__group topbar__group--agent">
+        <p class="topbar__label">Agent:</p>
+        <p class="topbar__agent-name"><a class="topbar__agent-link" href="#">Primerx24</a></p>
+        <p class="topbar__label topbar__agent-id">071b9a91-41dc</p>
+      </div>
+
+      <span class="topbar__sep topbar__sep--2"></span>
+
+      <form class="topbar__group topbar__group--clear" action="#" method="post">
+        <label class="topbar__label topbar__label--gold" for="clearance-code">Clearance code</label>
+        <div class="clearance">
+          <input class="clearance__input" id="clearance-code" name="clearance_code" type="text"
+                 autocomplete="off" spellcheck="false">
+          <button class="clearance__submit" type="submit">Request Access</button>
+        </div>
+      </form>
+
+      <span class="topbar__sep topbar__sep--3"></span>
+
+      <div class="topbar__group topbar__group--network">
+        <p class="topbar__label">Network</p>
+        <p class="statusbox"><span class="statusbox__dot"></span>Secure</p>
+      </div>
+
+      <div class="topbar__group topbar__group--uplink">
+        <p class="topbar__label">Uplink</p>
+        <p class="statusbox"><span class="statusbox__dot statusbox__dot--uplink"></span>Online</p>
+      </div>
+
+      <span class="topbar__sep topbar__sep--4"></span>
+
+      <div class="topbar__group topbar__group--time">
+        <p class="topbar__label">Date | Time</p>
+        <p class="topbar__value topbar__time"><time data-topbar-clock>07.22.2026 | EST 22:16:57</time></p>
+      </div>
+
+      <span class="topbar__sep topbar__sep--5"></span>
+
+      <div class="topbar__profile fa-profile">
+        <img class="fa-profile__avatar" src="field-activity-assets/avatar.png" width="50" height="50" alt="">
+        <form action="#" method="post">
+          <button type="submit" class="fa-profile__logout">
+            <span class="visually-hidden">Logout</span>
+            <img src="field-activity-assets/logout.svg" width="20.3185" height="20" alt="">
+          </button>
+        </form>
+      </div>
+    </header>
+
+    <div class="fa-shell">
+
+      <!-- Sidebar: menu (54:184) and the Field Activity podium (59:505). -->
+      <nav class="fa-rail" aria-label="Sections">
+        <button class="fa-rail__menu" type="button" aria-label="Menu">
+          <img src="field-activity-assets/menu.svg" width="38" height="38" alt="">
+        </button>
+        <a class="fa-rail__podium" href="#" aria-current="page" aria-label="Field Activity">
+          <img src="field-activity-assets/star-podium.svg" width="47.6571" height="38.2009" alt="">
+        </a>
+      </nav>
+
+      <main class="fa-content">
+
+        <header class="fa-head">
+          <h1 class="fa-head__title">Field Activity</h1>
+          <a class="fa-head__back" href="#">
+            <img class="fa-head__arrow" src="field-activity-assets/arrow.svg" width="10.5" height="7.36396" alt="">
+            Basic Training
+          </a>
+        </header>
+
+        <div class="fa-rule" aria-hidden="true">
+          <img src="field-activity-assets/rule.svg" width="1" height="859" alt="">
+        </div>
+
+        <!-- Top agents leaderboard -->
+        <section class="fa-section fa-board" aria-labelledby="board-title">
+          <div class="fa-board__head">
+            <h2 class="fa-h2" id="board-title">Top Agents Leader Board</h2>
+            <a class="fa-board__all" href="#">See All</a>
+          </div>
+
+          <div class="panel fa-board__panel">
+            <img class="fa-board__divider" src="field-activity-assets/divider-leaderboard.svg" width="1" height="186" alt="">
+            <ol class="fa-board__list">
+              <li class="fa-agent"><span class="fa-agent__rank">1</span><span class="fa-agent__name">NorthEastSouth</span><span class="fa-agent__count">9 missions completed</span></li>
+              <li class="fa-agent"><span class="fa-agent__rank">2</span><span class="fa-agent__name">AGENT0031</span><span class="fa-agent__count">8 missions completed</span></li>
+              <li class="fa-agent"><span class="fa-agent__rank">3</span><span class="fa-agent__name">ALBION</span><span class="fa-agent__count">8 missions completed</span></li>
+              <li class="fa-agent"><span class="fa-agent__rank">4</span><span class="fa-agent__name">AGENT0003</span><span class="fa-agent__count">5 missions completed</span></li>
+              <li class="fa-agent"><span class="fa-agent__rank">5</span><span class="fa-agent__name">AGENT0004</span><span class="fa-agent__count">5 missions completed</span></li>
+              <li class="fa-agent"><span class="fa-agent__rank">6</span><span class="fa-agent__name">Mac Ennoble</span><span class="fa-agent__count">5 missions completed</span></li>
+              <li class="fa-agent"><span class="fa-agent__rank">7</span><span class="fa-agent__name">Boyinlost</span><span class="fa-agent__count">3 missions completed</span></li>
+              <li class="fa-agent"><span class="fa-agent__rank">8</span><span class="fa-agent__name">AGENT0033</span><span class="fa-agent__count">2 missions completed</span></li>
+              <li class="fa-agent"><span class="fa-agent__rank">9</span><span class="fa-agent__name">Lili.KK</span><span class="fa-agent__count">1 mission completed</span></li>
+              <li class="fa-agent"><span class="fa-agent__rank">10</span><span class="fa-agent__name">Andrew Kelleman</span><span class="fa-agent__count">1 mission completed</span></li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- Recent activity: tabbed panel -->
+        <section class="fa-section fa-activity" aria-label="Recent activity">
+          <div class="fa-tabs" role="tablist">
+            <button class="fa-tab" type="button" role="tab" id="tab-clearances"
+                    aria-selected="true" aria-controls="panel-clearances">Recent Clearances Granted</button>
+            <button class="fa-tab" type="button" role="tab" id="tab-missions"
+                    aria-selected="false" aria-controls="panel-missions" tabindex="-1">Recent Missions Completed</button>
+          </div>
+
+          <div class="fa-tabpanel" role="tabpanel" id="panel-clearances" aria-labelledby="tab-clearances">
+            <img class="fa-tabpanel__divider" src="field-activity-assets/divider-activity.svg" width="1" height="217" alt="">
+            <ul class="fa-feed">
+              <li class="fa-event"><span class="fa-event__name">AGENT0033</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">3d</span></li>
+              <li class="fa-event"><span class="fa-event__name">ALBION</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">16d</span></li>
+              <li class="fa-event"><span class="fa-event__name">ALBION</span><span class="fa-event__arc">The Supplementary Operational Mission Assistant (SOMA)</span><span class="fa-event__age">17d</span></li>
+              <li class="fa-event"><span class="fa-event__name">AGENT0015</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">17d</span></li>
+              <li class="fa-event"><span class="fa-event__name">AGENT0033</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">24d</span></li>
+              <li class="fa-event"><span class="fa-event__name">AGENT0031</span><span class="fa-event__arc">The Supplementary Operational Mission Assistant (SOMA)</span><span class="fa-event__age">25d</span></li>
+              <li class="fa-event"><span class="fa-event__name">ALBION</span><span class="fa-event__arc">The Supplementary Operational Mission Assistant (SOMA)</span><span class="fa-event__age">25d</span></li>
+              <li class="fa-event"><span class="fa-event__name">ALBION</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">25d</span></li>
+              <li class="fa-event"><span class="fa-event__name">AGENT0015</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">25d</span></li>
+              <li class="fa-event"><span class="fa-event__name">AGENT0033</span><span class="fa-event__arc">The Supplementary Operational Mission Assistant (SOMA)</span><span class="fa-event__age">25d</span></li>
+            </ul>
+          </div>
+
+          <!-- Not drawn in Figma: placeholder rows in the same format. -->
+          <div class="fa-tabpanel" role="tabpanel" id="panel-missions" aria-labelledby="tab-missions" hidden>
+            <img class="fa-tabpanel__divider" src="field-activity-assets/divider-activity.svg" width="1" height="217" alt="">
+            <ul class="fa-feed">
+              <li class="fa-event"><span class="fa-event__name">NorthEastSouth</span><span class="fa-event__arc">The Supplementary Operational Mission Assistant (SOMA)</span><span class="fa-event__age">1d</span></li>
+              <li class="fa-event"><span class="fa-event__name">AGENT0031</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">2d</span></li>
+              <li class="fa-event"><span class="fa-event__name">Mac Ennoble</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">4d</span></li>
+              <li class="fa-event"><span class="fa-event__name">ALBION</span><span class="fa-event__arc">The Supplementary Operational Mission Assistant (SOMA)</span><span class="fa-event__age">6d</span></li>
+              <li class="fa-event"><span class="fa-event__name">Boyinlost</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">9d</span></li>
+              <li class="fa-event"><span class="fa-event__name">AGENT0003</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">11d</span></li>
+              <li class="fa-event"><span class="fa-event__name">Lili.KK</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">14d</span></li>
+              <li class="fa-event"><span class="fa-event__name">AGENT0004</span><span class="fa-event__arc">The Supplementary Operational Mission Assistant (SOMA)</span><span class="fa-event__age">18d</span></li>
+              <li class="fa-event"><span class="fa-event__name">AGENT0033</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">21d</span></li>
+              <li class="fa-event"><span class="fa-event__name">Andrew Kelleman</span><span class="fa-event__arc">Orientation</span><span class="fa-event__age">27d</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Storylines -->
+        <section class="fa-section fa-arcs" aria-labelledby="arcs-title">
+          <h2 class="fa-h2" id="arcs-title">Storylines</h2>
+          <ul class="frame fa-arcs__list">
+            <li class="fa-arc">
+              <p class="fa-arc__title">The Supplementary Operational Mission Assistant (SOMA)</p>
+              <p class="fa-arc__meta">5 missions &nbsp;•&nbsp; 1 never completed</p>
+            </li>
+            <li class="fa-arc">
+              <p class="fa-arc__title">Orientation</p>
+              <p class="fa-arc__meta">5 missions</p>
+            </li>
+          </ul>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Figma "FOOTER" (13:353) -->
+    <footer class="fa-footer">
+      <p><a href="https://www.radspion.com/activity">Field Activity</a> — agency-wide mission progress</p>
+      <p class="fa-footer__links">
+        <a href="https://www.radspion.com/about">What is Radspion?</a>
+        &nbsp;·&nbsp;
+        <a href="https://www.radspion.com/activity">Field Activity</a>
+        &nbsp;·&nbsp;
+        <a href="https://www.radspion.com/privacy">Privacy Policy</a>
+      </p>
+      <p>Moravian University · Educational Use</p>
+    </footer>
+  </div>
+
+  <script src="../../../src/radspion/static/js/topbar-clock.js"></script>
+  <script>
+    // Tabs: click or arrow keys switch between the two activity feeds.
+    (function () {
+      var tabs = Array.prototype.slice.call(document.querySelectorAll(".fa-tab"));
+
+      function select(tab) {
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.setAttribute("aria-selected", String(on));
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+        });
+      }
+
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener("click", function () { select(tab); });
+        tab.addEventListener("keydown", function (e) {
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          var next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+          select(next);
+          next.focus();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

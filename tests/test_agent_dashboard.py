@@ -103,14 +103,14 @@ def test_dashboard_hides_welcome_memo_after_first_completion(testing_storyline_c
 
 
 def test_dashboard_footer_and_rail_site_links(testing_storyline_client):
-    """Field Activity is unsurfaced for now; About / Privacy moved into the rail."""
+    """Field Activity sits in the rail; About / Privacy moved into the rail."""
     with testing_storyline_client.session_transaction() as sess:
         sess[SESSION_USER_ID] = SAMPLE_AGENTS["alice"]["id"]
 
     body = testing_storyline_client.get("/agent/dashboard").data.decode()
 
-    assert 'href="/activity"' not in body
-    assert "Field Activity" not in body
+    assert 'href="/activity"' in body
+    assert 'data-tooltip="Field Activity"' in body
     assert 'data-tooltip="What is Radspion?"' in body
     assert 'data-tooltip="Privacy Policy"' in body
     assert 'data-tooltip="Mission Dashboard"' in body

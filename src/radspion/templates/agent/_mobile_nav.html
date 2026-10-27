@@ -35,4 +35,12 @@
     </svg>
     <span class="mobilenav__label">File</span>
   </a>
+  <a
+    class="mobilenav__link{% if endpoint == 'main.activity' %} mobilenav__link--active{% endif %}"
+    href="{{ url_for('main.activity') }}"
+    {% if endpoint == 'main.activity' %}aria-current="page"{% endif %}
+  >
+    <span class="mobilenav__icon rail__icon--activity" aria-hidden="true"></span>
+    <span class="mobilenav__label">Activity</span>
+  </a>
 </nav>
