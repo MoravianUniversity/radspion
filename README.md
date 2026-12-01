@@ -45,3 +45,17 @@ For an empty DB: `create_empty_db --force`, set `RADSPION_MISSIONS_ROOT` in `.en
 - Python 3.12+, Flask + Jinja, SQLite 3
 - Google OAuth, session-backed JSON for clearance and mission submit
 - Ruff (lint/format), pytest + 90% coverage gate; Playwright acceptance tests (`make acceptance`)
+
+## Development Team
+
+### Moravian University Faculty
+
+- Ted Colegrove
+- Ben Coleman
+- Chris Hassay 
+
+### Moravian University Students
+- Britan Hall
+- Rachele Grigoli
+- Lexi Jordan
+
