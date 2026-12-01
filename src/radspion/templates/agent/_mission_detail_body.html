@@ -44,6 +44,7 @@
             {% include "agent/_mission_chevron.html" %}
             <h2 id="debrief-heading" class="mission-panel__title">Mission Debrief</h2>
           </summary>
+          {% include "agent/_brief_lockup.html" %}
           <article class="mission-markdown markdown-body">{{ mission.debrief_html }}</article>
         </details>
       </section>

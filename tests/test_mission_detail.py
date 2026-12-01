@@ -65,7 +65,7 @@ def test_completed_mission_shows_recovered_data_debrief_and_brief(testing_storyl
     assert "Congratulations, you completed ES: Alpha" in body
     assert "Mission Brief" in body
     assert "recovered-data-form" not in body
-    assert body.count("brief-lockup__wordmark") == 1
+    assert body.count("brief-lockup__wordmark") == 2
     assert "radspion-tagline.svg" not in body
 
 
