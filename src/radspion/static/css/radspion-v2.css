@@ -1765,7 +1765,7 @@ body.page-landing {
 .recover__input {
   display: block;
   width: 100%;
-  height: 429px; /* 501 field - 70 band - 2px border */
+  height: 499px; /* 501 field - 2px border; text missions have no upload band */
   padding: 10px 12px;
   background: transparent;
   border: 0;
@@ -1775,6 +1775,14 @@ body.page-landing {
   font-size: var(--size-reg);
   line-height: 1.4;
   resize: vertical;
+}
+
+.recover__field--file {
+  min-height: 160px;
+}
+
+.recover__field--file .recover__upload {
+  height: 160px;
 }
 
 .recover__input:focus {
@@ -3090,6 +3098,22 @@ button.intel__link:focus-visible {
   line-height: 1.5;
 }
 
+.recovered-data__filename {
+  margin: 0 0 12px;
+  color: var(--color-gold);
+}
+
+.recovered-data__download {
+  color: var(--color-gold-dim);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.recovered-data__download:hover,
+.recovered-data__download:focus-visible {
+  color: var(--color-gold);
+}
+
 .recover__input.recovered-data-form__textarea {
   font-family: var(--font-mono);
   font-size: var(--size-small);
@@ -3128,7 +3152,7 @@ button.intel__link:focus-visible {
   }
 
   .recover__input {
-    height: 230px; /* + 70px band = the 300px narrow field */
+    height: 300px;
   }
 }
 
@@ -3381,6 +3405,12 @@ body.has-mission-modal {
   height: 160px;
   min-height: 96px;
   resize: vertical;
+}
+
+.mission-modal .recover__field--file,
+.mission-modal .recover__field--file .recover__upload {
+  min-height: 120px;
+  height: 120px;
 }
 
 @media (max-width: 900px) {

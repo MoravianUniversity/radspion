@@ -9,6 +9,13 @@ from radspion.database import DatabaseRadspionStorage
 from radspion.project_paths import schema_path, testing_seed_path
 from radspion.sql_utils import execute_sql_file as run_sql_file
 
+BETA_FILE_PAYLOAD = b"RADSPION-BETA\x00\xffBIN"
+BETA_FILE_DIGEST = "c53310be9380c9f71c9c51de37b38b81012228d0e8340fcd5fbe9b965e5b3c09"
+BETA_FILE_FILENAME = "es-beta.bin"
+GAMMA_FILE_PAYLOAD = b"COMPLETE es-gamma\n"
+GAMMA_FILE_DIGEST = "b1fca580feee5244d5fd1d1ffe88a19323200d599f75983c6dec5f0ac5c950d7"
+GAMMA_FILE_FILENAME = "es-gamma.txt"
+
 SAMPLE_AGENTS = {
     "alice": {
         "id": 1,

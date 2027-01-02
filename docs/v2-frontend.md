@@ -51,11 +51,10 @@ New, all in `static/js/`:
 
 `mission-detail-copy-data.js` gained `window.RadspionCopyData.wireWithin(root)`
 so injected modal content wires its own copy buttons. `mission-detail-submit.js`
-also wires the Recovered Data **Upload file** band (Figma `104:236`): choosing
-a file attaches it; Submit data then uploads it inside the transmission modal
-(upload progress bar, then a "processing" pass, then the outcome), which gained
-an `upload` option for this. Server-side file handling is left to the backend
-devs; see [v2-integration.md §2a](v2-integration.md). Existing behaviour scripts
+wires text submit for text missions and the Recovered Data **Upload file** band
+for file missions: choosing a file attaches it; Submit data then uploads it
+inside the transmission modal (upload progress bar, then a "processing" pass,
+then the outcome). See [v2-integration.md §2a](v2-integration.md). Existing behaviour scripts
 (transmission modal, clearance, personnel codename) are unchanged and still
 loaded.
 

@@ -43,7 +43,11 @@ CREATE TABLE missions (
     debrief_markdown  TEXT NOT NULL,
     group_id          INTEGER NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
     access_rule     TEXT NOT NULL CHECK (access_rule IN ('open', 'clearance_code', 'requires_complete')),
-    completion_data TEXT NOT NULL
+    completion_kind TEXT NOT NULL DEFAULT 'text' CHECK (completion_kind IN ('text', 'file')),
+    completion_data TEXT NOT NULL,
+    completion_filename TEXT,
+    completion_file BLOB,
+    completion_digest TEXT
 );
 
 CREATE INDEX idx_missions_group_id ON missions (group_id);

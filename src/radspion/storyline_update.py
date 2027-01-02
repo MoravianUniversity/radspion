@@ -5,17 +5,20 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 
+from radspion.completion import COMPLETION_KIND_FILE
 from radspion.storyline_pack import (
     MissionSpec,
     StorylineError,
     StorylinePack,
+    sql_blob,
     sql_literal,
+    sql_nullable,
 )
 
 GENERATOR_UPDATE = "update_storyline"
 
 SENSITIVE_PROMPT = (
-    "This update changes clearance code(s) and/or completion data. "
+    "This update changes clearance code(s) and/or completion data or files. "
     "These changes can impact agents. Be sure that the mission brief, QR codes, "
     "public display of clearance codes, and other external story elements are "
     "consistent. Do you want to continue? (y/N) "
@@ -29,7 +32,10 @@ class DbMissionState:
     brief_markdown: str
     debrief_markdown: str
     access_rule: str
+    completion_kind: str
     completion_data: str
+    completion_filename: str | None
+    completion_digest: str | None
     clearance_code: str | None
     requires_complete: frozenset[str]
 
@@ -51,6 +57,11 @@ class MissionFieldDiff:
     old_clearance_code: str | None
     new_clearance_code: str | None
     completion_data_changed: bool
+    completion_file_changed: bool
+
+    @property
+    def completion_changed(self) -> bool:
+        return self.completion_data_changed or self.completion_file_changed
 
     @property
     def has_changes(self) -> bool:
@@ -59,7 +70,7 @@ class MissionFieldDiff:
             or self.brief_changed
             or self.debrief_changed
             or self.clearance_code_changed
-            or self.completion_data_changed
+            or self.completion_changed
         )
 
 
@@ -76,7 +87,7 @@ class PackUpdateDiff:
     @property
     def has_sensitive_changes(self) -> bool:
         return any(
-            mission.clearance_code_changed or mission.completion_data_changed
+            mission.clearance_code_changed or mission.completion_changed
             for mission in self.missions
         )
 
@@ -87,7 +98,7 @@ class PackUpdateDiff:
         return [
             mission.slug
             for mission in self.missions
-            if mission.clearance_code_changed or mission.completion_data_changed
+            if mission.clearance_code_changed or mission.completion_changed
         ]
 
 
@@ -119,7 +130,10 @@ def load_db_state(connection: sqlite3.Connection, group_name: str) -> DbPackStat
                brief_markdown,
                debrief_markdown,
                access_rule,
-               completion_data
+               completion_kind,
+               completion_data,
+               completion_filename,
+               completion_digest
         FROM missions
         WHERE group_id = ?
         ORDER BY slug ASC
@@ -172,7 +186,10 @@ def load_db_state(connection: sqlite3.Connection, group_name: str) -> DbPackStat
             brief_markdown=row["brief_markdown"],
             debrief_markdown=row["debrief_markdown"],
             access_rule=access_rule,
+            completion_kind=row["completion_kind"],
             completion_data=row["completion_data"],
+            completion_filename=row["completion_filename"],
+            completion_digest=row["completion_digest"],
             clearance_code=clearance_code,
             requires_complete=frozenset(requires_by_slug.get(slug, ())),
         )
@@ -228,6 +245,13 @@ def verify_pack_structure(pack: StorylinePack, db_state: DbPackState) -> None:
         elif mission.clearance_code is not None:
             raise StorylineError(f"Mission {mission.slug!r}: unexpected clearance_code in pack")
 
+        if mission.completion_kind != db_mission.completion_kind:
+            raise StorylineUpdateError(
+                f"Mission {mission.slug!r}: completion kind mismatch "
+                f"(pack {mission.completion_kind!r}, database {db_mission.completion_kind!r}). "
+                "Completion kind cannot be changed with update_storyline.",
+            )
+
 
 def diff_pack_against_db(pack: StorylinePack, db_state: DbPackState) -> PackUpdateDiff:
     """Compare mutable fields between a validated pack and database state."""
@@ -246,7 +270,17 @@ def diff_pack_against_db(pack: StorylinePack, db_state: DbPackState) -> PackUpda
                 clearance_code_changed=clearance_changed,
                 old_clearance_code=db_mission.clearance_code,
                 new_clearance_code=mission.clearance_code,
-                completion_data_changed=mission.completion_data != db_mission.completion_data,
+                completion_data_changed=(
+                    mission.completion_kind != COMPLETION_KIND_FILE
+                    and mission.completion_data != db_mission.completion_data
+                ),
+                completion_file_changed=(
+                    mission.completion_kind == COMPLETION_KIND_FILE
+                    and (
+                        mission.completion_filename != db_mission.completion_filename
+                        or mission.completion_digest != db_mission.completion_digest
+                    )
+                ),
             ),
         )
 
@@ -279,6 +313,14 @@ def generate_update_sql(pack: StorylinePack, diff: PackUpdateDiff, db_state: DbP
             mission_updates.append(f"debrief_markdown = {sql_literal(spec.debrief_markdown)}")
         if mission_diff.completion_data_changed:
             mission_updates.append(f"completion_data = {sql_literal(spec.completion_data)}")
+        if mission_diff.completion_file_changed:
+            mission_updates.extend(
+                [
+                    f"completion_filename = {sql_nullable(spec.completion_filename)}",
+                    f"completion_file = {sql_blob(spec.completion_file)}",
+                    f"completion_digest = {sql_nullable(spec.completion_digest)}",
+                ],
+            )
         if mission_updates:
             statements.append(
                 "UPDATE missions\n"
@@ -339,6 +381,8 @@ def _format_mission_diff(mission_diff: MissionFieldDiff) -> list[str]:
         )
     if mission_diff.completion_data_changed:
         lines.append("  completion_data: changed")
+    if mission_diff.completion_file_changed:
+        lines.append("  completion_file: changed")
     return lines
 
 
@@ -355,6 +399,7 @@ def format_diff_report(diff: PackUpdateDiff) -> str:
         "debrief": 0,
         "clearance_code": 0,
         "completion_data": 0,
+        "completion_file": 0,
     }
 
     for mission_diff in diff.missions:
@@ -369,6 +414,8 @@ def format_diff_report(diff: PackUpdateDiff) -> str:
             change_counts["clearance_code"] += 1
         if mission_diff.completion_data_changed:
             change_counts["completion_data"] += 1
+        if mission_diff.completion_file_changed:
+            change_counts["completion_file"] += 1
         lines.append("")
 
     if not diff.has_changes:
@@ -385,6 +432,7 @@ def format_diff_report(diff: PackUpdateDiff) -> str:
                 for name, count in (
                     ("clearance_code", change_counts["clearance_code"]),
                     ("completion_data", change_counts["completion_data"]),
+                    ("completion_file", change_counts["completion_file"]),
                 )
                 if count
             ),

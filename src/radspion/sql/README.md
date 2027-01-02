@@ -18,7 +18,7 @@ seed_storyline orientation
 
 `seed_storyline` validates the pack, generates SQL in memory, and inserts rows. Seeds are insert-only and not idempotent. Use `--write-sql` to write `{pack}/{pack}.sql` beside the pack for debugging.
 
-After the first seed, sync content changes (title, brief, debrief, clearance code, completion data) with:
+After the first seed, sync content changes (title, brief, debrief, clearance code, completion data or file) with:
 
 ```bash
 update_storyline orientation --check

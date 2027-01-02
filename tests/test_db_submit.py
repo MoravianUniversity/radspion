@@ -2,13 +2,18 @@
 
 from radspion.database import DatabaseRadspionStorage
 from radspion.radspion import Radspion
-from tests.helpers import SAMPLE_AGENTS, assert_mission_status
+from tests.helpers import (
+    BETA_FILE_PAYLOAD,
+    GAMMA_FILE_PAYLOAD,
+    SAMPLE_AGENTS,
+    assert_mission_status,
+)
 
 
 def test_submit_success_no_new_missions(testing_storyline_storage: DatabaseRadspionStorage):
     alice_id = SAMPLE_AGENTS["alice"]["id"]
 
-    result = testing_storyline_storage.submit_mission_data(alice_id, "es-beta", "COMPLETE es-beta")
+    result = testing_storyline_storage.submit_mission_file(alice_id, "es-beta", BETA_FILE_PAYLOAD)
 
     assert result is not None
     assert result.outcome == "success"
@@ -79,10 +84,10 @@ def test_submit_success_lists_delta_when_prereqs_met(
     charlie_id = SAMPLE_AGENTS["charlie"]["id"]
 
     testing_storyline_storage.submit_mission_data(charlie_id, "es-alpha", "COMPLETE es-alpha")
-    result = testing_storyline_storage.submit_mission_data(
+    result = testing_storyline_storage.submit_mission_file(
         charlie_id,
         "es-gamma",
-        "COMPLETE es-gamma",
+        GAMMA_FILE_PAYLOAD,
     )
 
     assert result is not None
@@ -96,10 +101,10 @@ def test_submit_success_lists_delta_when_prereqs_met(
     )
 
 
-def test_submit_invalid_code(testing_storyline_storage: DatabaseRadspionStorage):
+def test_submit_invalid_file(testing_storyline_storage: DatabaseRadspionStorage):
     alice_id = SAMPLE_AGENTS["alice"]["id"]
 
-    result = testing_storyline_storage.submit_mission_data(alice_id, "es-beta", "WRONG")
+    result = testing_storyline_storage.submit_mission_file(alice_id, "es-beta", b"WRONG")
 
     assert result is not None
     assert result.outcome == "invalid"
@@ -113,9 +118,9 @@ def test_submit_invalid_code(testing_storyline_storage: DatabaseRadspionStorage)
 
 def test_submit_case_sensitive(testing_storyline_storage: DatabaseRadspionStorage):
     result = testing_storyline_storage.submit_mission_data(
-        SAMPLE_AGENTS["alice"]["id"],
-        "es-beta",
-        "complete es-beta",
+        SAMPLE_AGENTS["charlie"]["id"],
+        "es-alpha",
+        "complete es-alpha",
     )
 
     assert result is not None
@@ -148,12 +153,12 @@ def test_submit_not_listed_returns_none(testing_storyline_storage: DatabaseRadsp
 
 
 def test_submit_trims_whitespace(testing_storyline_storage: DatabaseRadspionStorage):
-    alice_id = SAMPLE_AGENTS["alice"]["id"]
+    charlie_id = SAMPLE_AGENTS["charlie"]["id"]
 
     result = Radspion(testing_storyline_storage).submit_mission_data(
-        alice_id,
-        "es-beta",
-        "  COMPLETE es-beta  ",
+        charlie_id,
+        "es-alpha",
+        "  COMPLETE es-alpha  ",
     )
 
     assert result is not None

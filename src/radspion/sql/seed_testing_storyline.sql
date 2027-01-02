@@ -57,29 +57,6 @@ Congratulations, you completed ES: Alpha.
 
 Completing this mission lists ES: Gamma on your dashboard.
 ', (SELECT id FROM groups WHERE name = 'Testing Storyline'), 'clearance_code', 'COMPLETE es-alpha'),
-    ('es-beta', 'ES: Beta', '# ES: Beta — Brief
-
-## Overview
-
-This is the overview for the mission called ES: Beta.
-
-## Data
-
-Submit the following data exactly:
-
-```
-COMPLETE es-beta
-```
-
-## Hidden Mission
-
-This mission provides a clearance code for another mission: `HIDDEN-CLEARANCE`.
-', '# ES: Beta — Debrief
-
-Congratulations, you completed ES: Beta.
-
-Completing this mission is one of two prerequisites for listing ES: Delta (you also need ES: Gamma).
-', (SELECT id FROM groups WHERE name = 'Testing Storyline'), 'clearance_code', 'COMPLETE es-beta'),
     ('es-hidden', 'ES: Hidden', '# ES: Hidden — Brief
 
 ## Overview
@@ -99,25 +76,6 @@ Congratulations, you completed ES: Hidden.
 
 This mission does not list any other missions (dead end).
 ', (SELECT id FROM groups WHERE name = 'Testing Storyline'), 'clearance_code', 'COMPLETE es-hidden'),
-    ('es-gamma', 'ES: Gamma', '# ES: Gamma — Brief
-
-## Overview
-
-This is the overview for the mission called ES: Gamma.
-
-## Data
-
-Submit the following data exactly:
-
-```
-COMPLETE es-gamma
-```
-', '# ES: Gamma — Debrief
-
-Congratulations, you completed ES: Gamma.
-
-Completing this mission is one of two prerequisites for listing ES: Delta (you also need ES: Beta).
-', (SELECT id FROM groups WHERE name = 'Testing Storyline'), 'requires_complete', 'COMPLETE es-gamma'),
     ('es-delta', 'ES: Delta', '# ES: Delta — Brief
 
 ## Overview
@@ -137,6 +95,69 @@ Congratulations, you completed ES: Delta.
 
 This mission does not list any other missions (finale).
 ', (SELECT id FROM groups WHERE name = 'Testing Storyline'), 'requires_complete', 'COMPLETE es-delta');
+
+INSERT INTO missions (
+    slug, title, brief_markdown, debrief_markdown, group_id, access_rule,
+    completion_kind, completion_data, completion_filename, completion_file, completion_digest
+) VALUES
+    (
+        'es-beta',
+        'ES: Beta',
+        '# ES: Beta — Brief
+
+## Overview
+
+This is the overview for the mission called ES: Beta.
+
+## File
+
+Upload the recovered binary file exactly as issued.
+
+## Hidden Mission
+
+This mission provides a clearance code for another mission: `HIDDEN-CLEARANCE`.
+',
+        '# ES: Beta — Debrief
+
+Congratulations, you completed ES: Beta.
+
+Completing this mission is one of two prerequisites for listing ES: Delta (you also need ES: Gamma).
+',
+        (SELECT id FROM groups WHERE name = 'Testing Storyline'),
+        'clearance_code',
+        'file',
+        '',
+        'es-beta.bin',
+        X'5241445350494f4e2d4245544100ff42494e',
+        'c53310be9380c9f71c9c51de37b38b81012228d0e8340fcd5fbe9b965e5b3c09'
+    ),
+    (
+        'es-gamma',
+        'ES: Gamma',
+        '# ES: Gamma — Brief
+
+## Overview
+
+This is the overview for the mission called ES: Gamma.
+
+## File
+
+Upload the recovered text file exactly as issued.
+',
+        '# ES: Gamma — Debrief
+
+Congratulations, you completed ES: Gamma.
+
+Completing this mission is one of two prerequisites for listing ES: Delta (you also need ES: Beta).
+',
+        (SELECT id FROM groups WHERE name = 'Testing Storyline'),
+        'requires_complete',
+        'file',
+        '',
+        'es-gamma.txt',
+        X'434f4d504c4554452065732d67616d6d610a',
+        'b1fca580feee5244d5fd1d1ffe88a19323200d599f75983c6dec5f0ac5c950d7'
+    );
 
 INSERT INTO mission_clearance_codes (mission_id, clearance_code)
 SELECT id, 'EXAMPLE-CLEARANCE' FROM missions WHERE slug IN ('es-alpha', 'es-beta');

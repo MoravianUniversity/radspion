@@ -8,8 +8,15 @@ from radspion.codename import (
     CodenameUpdateResult,
     codename_length_valid,
 )
+from radspion.completion import COMPLETION_KIND_FILE, UPLOAD_MAX_BYTES
 from radspion.markdown_render import render_mission_markdown
-from radspion.missions import DashboardGroup, DashboardMission, MissionDetail, MissionListResult
+from radspion.missions import (
+    DashboardGroup,
+    DashboardMission,
+    MissionDetail,
+    MissionListResult,
+    RecoveredFile,
+)
 from radspion.oauth_types import GoogleProfile
 from radspion.personnel import PersonnelFile
 from radspion.user import User
@@ -98,14 +105,27 @@ class Radspion:
         content = self._storage.get_listed_mission_content(user_id, slug)
         if content is None:
             return None
+        recovered_filename = None
+        if content.status == "completed" and content.completion_kind == COMPLETION_KIND_FILE:
+            recovered_filename = content.completion_filename
         return MissionDetail(
             slug=content.slug,
             title=content.title,
             status=content.status,
             brief_html=render_mission_markdown(content.brief_markdown),
             debrief_html=render_mission_markdown(content.debrief_markdown),
+            submission_kind=content.completion_kind,
             recovered_data=content.completion_data,
+            recovered_filename=recovered_filename,
         )
+
+    def get_listed_submission_kind(self, user_id: int, slug: str) -> str | None:
+        """Return the submission kind for a listed mission, or None."""
+        return self._storage.get_listed_submission_kind(user_id, slug)
+
+    def get_recovered_file(self, user_id: int, slug: str) -> RecoveredFile | None:
+        """Return the archived file for a completed file mission, or None."""
+        return self._storage.get_recovered_file(user_id, slug)
 
     def grant_clearance(self, user_id: int, raw_code: str) -> MissionListResult:
         """
@@ -134,3 +154,19 @@ class Radspion:
         if not data:
             return MissionListResult(outcome="invalid")
         return self._storage.submit_mission_data(user_id, slug, data)
+
+    def submit_mission_file(
+        self,
+        user_id: int,
+        slug: str,
+        payload: bytes,
+    ) -> MissionListResult | None:
+        """
+        Submit a recovered mission file for the signed-in agent.
+
+        Empty or oversized payloads are invalid. Returns None when the mission
+        is not on the agent's list.
+        """
+        if not payload or len(payload) > UPLOAD_MAX_BYTES:
+            return MissionListResult(outcome="invalid")
+        return self._storage.submit_mission_file(user_id, slug, payload)

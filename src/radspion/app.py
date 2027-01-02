@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 
 from radspion.activity import format_activity_relative_time, storyline_meta
+from radspion.completion import REQUEST_MAX_BYTES
 from radspion.config import Config, ConfigurationError, load_config
 from radspion.database import DatabaseError, DatabaseRadspionStorage
 from radspion.google_oauth import GoogleOAuth
@@ -24,6 +25,7 @@ def create_app(*, config: Config, radspion: Radspion, oauth) -> Flask:
     app.config["SECRET_KEY"] = config.secret_key
     app.config["TESTING"] = config.testing
     app.config["DATABASE_PATH"] = str(config.database_path)
+    app.config["MAX_CONTENT_LENGTH"] = REQUEST_MAX_BYTES
     # Lax allows the session cookie on the top-level redirect back from Google OAuth.
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["SESSION_COOKIE_SECURE"] = config.base_url.startswith("https://")
@@ -55,6 +57,12 @@ def create_app(*, config: Config, radspion: Radspion, oauth) -> Flask:
         if request.path.startswith("/api/"):
             return jsonify({"error": "Not found"}), 404
         return render_template("errors/404.html"), 404
+
+    @app.errorhandler(413)
+    def too_large(_error):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "file too large"}), 413
+        return render_template("errors/404.html"), 413
 
     return app
 

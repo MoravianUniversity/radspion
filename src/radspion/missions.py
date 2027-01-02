@@ -50,7 +50,17 @@ class ListedMissionContent:
     status: str
     brief_markdown: str
     debrief_markdown: str
+    completion_kind: str = "text"
     completion_data: str | None = None
+    completion_filename: str | None = None
+
+
+@dataclass(frozen=True)
+class RecoveredFile:
+    """Archived answer file for a completed file-submission mission."""
+
+    filename: str
+    payload: bytes
 
 
 @dataclass(frozen=True)
@@ -62,7 +72,9 @@ class MissionDetail:
     status: str
     brief_html: Markup
     debrief_html: Markup
+    submission_kind: str = "text"
     recovered_data: str | None = None
+    recovered_filename: str | None = None
 
 
 @dataclass(frozen=True)

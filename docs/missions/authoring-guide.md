@@ -6,7 +6,7 @@ How to author storylines in **radspion-missions**. Platform behavior: [design/06
 
 | | Clearance | Data |
 |---|-----------|------|
-| **YAML / DB** | `access: { clearance_code: "..." }` | `completion_data: ...` |
+| **YAML / DB** | `access: { clearance_code: "..." }` | `completion_data: ...` or `completion_file: ...` |
 | **Format** | Letters, digits, hyphen only; human-readable encouraged (validated at pack load) | Any text — JSON, hex, prose, **newlines** |
 | **Effect** | Lists mission(s) on dashboard | Completes the active mission |
 
@@ -14,7 +14,7 @@ Do not shape mission **data** like clearance codes (especially in **Orientation*
 
 ## `storyline.yaml`
 
-Each pack has `group` and `missions`. Each mission: `slug`, `title`, `access`, `completion_data`.
+Each pack has `group` and `missions`. Each mission: `slug`, `title`, `access`, and exactly one of `completion_data` or `completion_file`.
 
 ### Access (exactly one)
 
@@ -63,6 +63,23 @@ completion_data: |
 ```
 
 The pack loader strips leading/trailing whitespace on the whole value; internal newlines are preserved.
+
+### `completion_file` (file answer)
+
+Use this when the agent must upload a recovered file. Put the expected file in the mission folder next to `brief.md` and `debrief.md`. The YAML value is the filename only:
+
+```yaml
+completion_file: SH-OPS-2611-04.docx
+```
+
+```text
+recover-memo/
+  brief.md
+  debrief.md
+  SH-OPS-2611-04.docx
+```
+
+`seed_storyline` and `update_storyline` read the file and store it. The file must be non-empty and at most 3 MB.
 
 ## Brief and debrief (`{slug}/brief.md`, `{slug}/debrief.md`)
 

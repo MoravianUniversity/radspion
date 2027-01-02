@@ -69,63 +69,76 @@
       Outcome.okButton;
   }
 
+  function handleSubmitResponse(response) {
+    return response.json().then(function (data) {
+      if (response.status === 401) {
+        window.location.assign("/");
+        return { outcome: "invalid", message: INVALID_FALLBACK };
+      }
+      if (response.status === 404) {
+        return { outcome: "invalid", message: INVALID_FALLBACK };
+      }
+      if (!response.ok) {
+        throw new Error("submit request failed");
+      }
+      return data;
+    });
+  }
+
   function postSubmit(slug, completionData) {
     return fetch("/api/missions/" + encodeURIComponent(slug) + "/submit", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ completion_data: completionData }),
-    }).then(function (response) {
-      return response.json().then(function (data) {
-        if (response.status === 401) {
-          window.location.assign("/");
-          return { outcome: "invalid", message: INVALID_FALLBACK };
-        }
-        if (response.status === 404) {
-          return { outcome: "invalid", message: INVALID_FALLBACK };
-        }
-        if (!response.ok) {
-          throw new Error("submit request failed");
-        }
-        return data;
-      });
-    });
+    }).then(handleSubmitResponse);
   }
 
-  // Client-side cap on attached files. The server sets its own limit when
-  // file handling lands (docs/v2-integration.md §2a).
-  var UPLOAD_MAX_BYTES = 3 * 1024 * 1024;
-
-  /**
-   * FRONT-END PLACEHOLDER for the file upload. Reads the attached file in the
-   * browser, reporting progress 0-100, and resolves with its text, which is
-   * then submitted as `completion_data`. Backend devs: swap this for a real
-   * network upload (e.g. XHR `upload.onprogress` with FormData) once the server
-   * accepts files — see docs/v2-integration.md §2a.
-   *
-   * Any file type can be attached. Reading as text only makes sense for text
-   * files; a binary file (image, PDF, archive) arrives as mangled text until
-   * the real upload replaces this.
-   */
-  function uploadFile(file, onProgress) {
+  function postSubmitFile(slug, file, onProgress) {
     return new Promise(function (resolve, reject) {
-      var reader = new FileReader();
-      reader.onprogress = function (event) {
+      var xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/missions/" + encodeURIComponent(slug) + "/submit");
+      xhr.withCredentials = true;
+      xhr.upload.onprogress = function (event) {
         if (event.lengthComputable && event.total > 0) {
           onProgress(Math.round((event.loaded / event.total) * 100));
         }
       };
-      reader.onload = function () {
+      xhr.onload = function () {
+        var data;
+        try {
+          data = JSON.parse(xhr.responseText);
+        } catch (error) {
+          reject(error);
+          return;
+        }
+        if (xhr.status === 401) {
+          window.location.assign("/");
+          resolve({ outcome: "invalid", message: INVALID_FALLBACK });
+          return;
+        }
+        if (xhr.status === 404) {
+          resolve({ outcome: "invalid", message: INVALID_FALLBACK });
+          return;
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          reject(new Error("submit request failed"));
+          return;
+        }
         onProgress(100);
-        // Windows line endings would break multi-line answers.
-        resolve(String(reader.result).replace(/\r\n?/g, "\n"));
+        resolve(data);
       };
-      reader.onerror = function () {
-        reject(reader.error);
+      xhr.onerror = function () {
+        reject(new Error("submit request failed"));
       };
-      reader.readAsText(file);
+      var body = new FormData();
+      body.append("file", file, file.name);
+      xhr.send(body);
     });
   }
+
+  // Client-side cap on attached files. The server enforces the same limit.
+  var UPLOAD_MAX_BYTES = 3 * 1024 * 1024;
 
   function formatSize(bytes) {
     if (bytes < 1024) {
@@ -195,6 +208,8 @@
     form.radspionClearUpload = function () {
       attach(null);
     };
+
+    form.radspionRefuseUpload = refuse;
   }
 
   function wireForm(form, options) {
@@ -212,6 +227,7 @@
           options.onSuccessOk(slug);
         }
       : null;
+    var submissionKind = form.getAttribute("data-submission-kind") || "text";
 
     function renderOutcome(data, outcomeEl) {
       if (data.outcome === "success") {
@@ -230,28 +246,31 @@
       var input = form.querySelector('[name="completion_data"]');
       var file = form.radspionUploadFile || null;
 
+      if (submissionKind === "file" && !file) {
+        if (form.radspionRefuseUpload) {
+          form.radspionRefuseUpload("Attach a file before submitting.");
+        }
+        return;
+      }
+
       var transmission = {
         preset: window.RadspionTransmission.PRESET.COMPLETION_DATA,
         renderOutcome: renderOutcome,
       };
 
-      if (file) {
-        // An attached file is the submission; the modal shows its upload,
-        // then processing, then the outcome.
+      if (submissionKind === "file") {
         transmission.upload = {
           name: file.name,
           run: function (onProgress) {
-            return uploadFile(file, onProgress);
+            return postSubmitFile(slug, file, onProgress);
           },
           failure: {
             outcome: "invalid",
             message: "The upload of " + file.name + " failed. Attach the file and try again.",
           },
         };
-        transmission.request = function (uploadedText) {
-          return postSubmit(slug, uploadedText).catch(function () {
-            return { outcome: "invalid", message: INVALID_FALLBACK };
-          });
+        transmission.request = function (result) {
+          return result;
         };
       } else {
         var completionData = input ? input.value : "";

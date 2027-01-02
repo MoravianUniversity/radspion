@@ -24,13 +24,13 @@ HIDDEN-CLEARANCE ──► es-hidden (dead end)      │
 
 ## missions
 
-| slug | title | group | access_rule | completion_data |
+| slug | title | group | access_rule | answer |
 |------|-------|-------|-------------|-----------------|
 | basic-training | Welcome to Radspion | Orientation | open | WELCOME-AGENT-OK |
 | es-alpha | ES: Alpha | Testing Storyline | clearance_code | COMPLETE es-alpha |
-| es-beta | ES: Beta | Testing Storyline | clearance_code | COMPLETE es-beta |
+| es-beta | ES: Beta | Testing Storyline | clearance_code | file `es-beta.bin` |
 | es-hidden | ES: Hidden | Testing Storyline | clearance_code | COMPLETE es-hidden |
-| es-gamma | ES: Gamma | Testing Storyline | requires_complete | COMPLETE es-gamma |
+| es-gamma | ES: Gamma | Testing Storyline | requires_complete | file `es-gamma.txt` |
 | es-delta | ES: Delta | Testing Storyline | requires_complete | COMPLETE es-delta |
 
 ## mission_clearance_codes
@@ -52,7 +52,7 @@ Clearance **EXAMPLE-CLEARANCE** lists both **es-alpha** and **es-beta** (same co
 
 ## agent_mission_status (seed personas)
 
-When `status = completed`, the app shows `missions.completion_data` for that mission.
+When `status = completed`, the app shows `missions.completion_data` for text missions and the archived filename plus download for file missions.
 
 | user | Storyline state (summary) |
 |------|---------------------------|

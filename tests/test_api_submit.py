@@ -7,11 +7,17 @@ from tests.helpers import SAMPLE_AGENTS
 
 def test_submit_success(testing_storyline_client):
     with testing_storyline_client.session_transaction() as sess:
-        sess[SESSION_USER_ID] = SAMPLE_AGENTS["alice"]["id"]
+        sess[SESSION_USER_ID] = SAMPLE_AGENTS["diana"]["id"]
+
+    grant = testing_storyline_client.post(
+        "/api/clearance",
+        json={"clearance_code": "HIDDEN-CLEARANCE"},
+    )
+    assert grant.status_code == 200
 
     response = testing_storyline_client.post(
-        "/api/missions/es-beta/submit",
-        json={"completion_data": "COMPLETE es-beta"},
+        "/api/missions/es-hidden/submit",
+        json={"completion_data": "COMPLETE es-hidden"},
     )
     assert response.status_code == 200
     data = response.get_json()
@@ -36,10 +42,10 @@ def test_submit_success_with_new_missions(testing_storyline_client):
 
 def test_submit_invalid_returns_message(testing_storyline_client):
     with testing_storyline_client.session_transaction() as sess:
-        sess[SESSION_USER_ID] = SAMPLE_AGENTS["alice"]["id"]
+        sess[SESSION_USER_ID] = SAMPLE_AGENTS["charlie"]["id"]
 
     response = testing_storyline_client.post(
-        "/api/missions/es-beta/submit",
+        "/api/missions/es-alpha/submit",
         json={"completion_data": "WRONG"},
     )
     assert response.status_code == 200
@@ -75,19 +81,19 @@ def test_submit_not_listed_returns_404(testing_storyline_client):
 
 def test_submit_rejects_missing_code(testing_storyline_client):
     with testing_storyline_client.session_transaction() as sess:
-        sess[SESSION_USER_ID] = SAMPLE_AGENTS["alice"]["id"]
+        sess[SESSION_USER_ID] = SAMPLE_AGENTS["charlie"]["id"]
 
-    response = testing_storyline_client.post("/api/missions/es-beta/submit", json={})
+    response = testing_storyline_client.post("/api/missions/es-alpha/submit", json={})
     assert response.status_code == 400
     assert response.get_json() == {"error": "missing completion_data"}
 
 
 def test_submit_rejects_empty_code(testing_storyline_client):
     with testing_storyline_client.session_transaction() as sess:
-        sess[SESSION_USER_ID] = SAMPLE_AGENTS["alice"]["id"]
+        sess[SESSION_USER_ID] = SAMPLE_AGENTS["charlie"]["id"]
 
     response = testing_storyline_client.post(
-        "/api/missions/es-beta/submit",
+        "/api/missions/es-alpha/submit",
         json={"completion_data": "   "},
     )
     assert response.status_code == 400
@@ -95,10 +101,10 @@ def test_submit_rejects_empty_code(testing_storyline_client):
 
 def test_submit_rejects_non_json_body(testing_storyline_client):
     with testing_storyline_client.session_transaction() as sess:
-        sess[SESSION_USER_ID] = SAMPLE_AGENTS["alice"]["id"]
+        sess[SESSION_USER_ID] = SAMPLE_AGENTS["charlie"]["id"]
 
     response = testing_storyline_client.post(
-        "/api/missions/es-beta/submit",
+        "/api/missions/es-alpha/submit",
         data="not json",
         content_type="application/json",
     )
@@ -108,8 +114,8 @@ def test_submit_rejects_non_json_body(testing_storyline_client):
 
 def test_submit_requires_sign_in(testing_storyline_client):
     response = testing_storyline_client.post(
-        "/api/missions/es-beta/submit",
-        json={"completion_data": "COMPLETE es-beta"},
+        "/api/missions/es-alpha/submit",
+        json={"completion_data": "COMPLETE es-alpha"},
     )
     assert response.status_code == 401
     assert response.get_json() == {"error": "Unauthorized"}

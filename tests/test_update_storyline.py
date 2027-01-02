@@ -197,6 +197,38 @@ missions:
     assert row[0] == "NEW-DATA"
 
 
+def test_completion_file_applied_with_yes(tmp_path: Path):
+    pack_root = tmp_path / "file-pack"
+    write_minimal_pack(
+        pack_root,
+        storyline="""group: Test Group
+missions:
+  - slug: alpha
+    title: Alpha
+    access: open
+    completion_file: answer.bin
+""",
+    )
+    (pack_root / "alpha" / "answer.bin").write_bytes(b"OLD-FILE")
+    db_path = tmp_path / "radspion.db"
+    _seed_pack(db_path, pack_root)
+
+    (pack_root / "alpha" / "answer.bin").write_bytes(b"NEW-FILE")
+    result = update_storyline(
+        pack_root,
+        auto_yes=True,
+        database_path_loader=lambda: db_path,
+    )
+    assert result.applied is True
+    assert result.diff.missions[0].completion_file_changed is True
+
+    with sqlite3.connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT completion_file FROM missions WHERE slug = 'alpha'",
+        ).fetchone()
+    assert row[0] == b"NEW-FILE"
+
+
 def test_clearance_code_blocked_without_yes(tmp_path: Path):
     pack_root = tmp_path / "test-pack"
     _write_clearance_pack(pack_root)

@@ -15,21 +15,22 @@ def test_active_mission_shows_brief_and_enabled_recovered_data_form(testing_stor
     assert "ES: Beta" in body
     assert "Mission Brief" in body
     assert "overview for the mission called ES: Beta" in body
-    assert "recovered-data-form--multiline" in body
     assert 'data-mission-slug="es-beta"' in body
-    assert 'name="completion_data"' in body
-    assert "recovered-data-form__textarea" in body
+    assert 'data-submission-kind="file"' in body
+    assert "recover__upload-btn" in body
+    assert "recovered-data-form--multiline" not in body
+    assert 'name="completion_data"' not in body
     assert "Submit data" in body
     assert ">Recovered Data</h2>" in body
     assert body.count("mission-content-panel") == 1
     assert "mission-panel__header" in body
     assert "mission-panel__collapse" not in body
     assert "mission-group__chevron" not in body
-    assert "Enter the data you recovered from this mission" in body
+    assert "Upload the file you recovered from this mission" in body
     assert "mission-detail-submit.js" in body
-    assert 'id="recovered-data-input"' in body
-    assert "disabled" not in body.split('id="recovered-data-input"')[1].split("</form>")[0]
+    assert 'id="recovered-data-input"' not in body
     assert "recovered-data__value" not in body
+    assert "es-beta.bin" not in body
     # Radspion lockup atop the brief: mark + wordmark, never the tagline.
     assert "brief-lockup" in body
     assert "radspion-wordmark.svg" in body

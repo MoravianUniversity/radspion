@@ -8,6 +8,13 @@ from pathlib import Path
 
 import yaml
 
+from radspion.completion import (
+    COMPLETION_KIND_FILE,
+    COMPLETION_KIND_TEXT,
+    CompletionFileError,
+    load_completion_file,
+    validate_completion_filename,
+)
 from radspion.project_paths import load_tool_env, project_root
 
 STORYLINE_FILE = "storyline.yaml"
@@ -25,9 +32,11 @@ class LoadedMission:
 
     slug: str
     title: str
+    completion_kind: str
     completion_data: str
     brief_markdown: str
     debrief_markdown: str
+    completion_filename: str | None = None
 
 
 def load_missions_root() -> Path:
@@ -93,7 +102,11 @@ def _find_mission_entry(data: dict, pack_root: Path, mission_slug: str) -> dict:
     )
 
 
-def _mission_fields(raw: dict, pack_root: Path, mission_slug: str) -> tuple[str, str]:
+def _mission_fields(
+    raw: dict,
+    pack_root: Path,
+    mission_slug: str,
+) -> tuple[str, str, str, str | None]:
     title = raw.get("title")
     if not isinstance(title, str) or not title.strip():
         raise MissionFilesError(
@@ -101,14 +114,29 @@ def _mission_fields(raw: dict, pack_root: Path, mission_slug: str) -> tuple[str,
             "title must be a non-empty string"
         )
 
-    completion_data = raw.get("completion_data")
-    if not isinstance(completion_data, str) or not completion_data.strip():
+    has_data = "completion_data" in raw
+    has_file = "completion_file" in raw
+    if has_data == has_file:
         raise MissionFilesError(
             f"Mission {mission_slug!r} in {pack_root / STORYLINE_FILE}: "
-            "completion_data must be a non-empty string"
+            "set exactly one of completion_data or completion_file"
         )
 
-    return title.strip(), completion_data.strip()
+    if has_data:
+        completion_data = raw.get("completion_data")
+        if not isinstance(completion_data, str) or not completion_data.strip():
+            raise MissionFilesError(
+                f"Mission {mission_slug!r} in {pack_root / STORYLINE_FILE}: "
+                "completion_data must be a non-empty string"
+            )
+        return title.strip(), COMPLETION_KIND_TEXT, completion_data.strip(), None
+
+    try:
+        filename = validate_completion_filename(raw.get("completion_file"), mission_slug)
+        load_completion_file(pack_root / mission_slug, filename, mission_slug)
+    except CompletionFileError as exc:
+        raise MissionFilesError(str(exc)) from exc
+    return title.strip(), COMPLETION_KIND_FILE, "", filename
 
 
 def load_mission(storyline: str, mission_slug: str) -> LoadedMission:
@@ -121,7 +149,11 @@ def load_mission(storyline: str, mission_slug: str) -> LoadedMission:
 
     data = _load_storyline_yaml(pack_root)
     raw = _find_mission_entry(data, pack_root, mission_slug)
-    title, completion_data = _mission_fields(raw, pack_root, mission_slug)
+    title, completion_kind, completion_data, completion_filename = _mission_fields(
+        raw,
+        pack_root,
+        mission_slug,
+    )
 
     mission_dir = pack_root / mission_slug
     brief_markdown = _read_markdown(mission_dir / BRIEF_FILE)
@@ -130,7 +162,9 @@ def load_mission(storyline: str, mission_slug: str) -> LoadedMission:
     return LoadedMission(
         slug=mission_slug,
         title=title,
+        completion_kind=completion_kind,
         completion_data=completion_data,
+        completion_filename=completion_filename,
         brief_markdown=brief_markdown,
         debrief_markdown=debrief_markdown,
     )

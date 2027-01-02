@@ -1,6 +1,8 @@
 """Signed-in agent pages."""
 
-from flask import Blueprint, abort, current_app, g, render_template, session
+from io import BytesIO
+
+from flask import Blueprint, abort, current_app, g, render_template, send_file, session
 
 from radspion.content_files import load_welcome_memo_markdown
 from radspion.markdown_render import render_mission_markdown
@@ -79,6 +81,21 @@ def mission_detail(slug: str):
         "agent/mission_detail.html",
         user=g.user,
         mission=mission,
+    )
+
+
+@agent_bp.get("/missions/<slug>/recovered-file")
+@login_required
+def recovered_file(slug: str):
+    """Download the archived answer file for a completed file mission."""
+    radspion = current_app.extensions["radspion"]
+    recovered = radspion.get_recovered_file(g.user.id, slug)
+    if recovered is None:
+        abort(404)
+    return send_file(
+        BytesIO(recovered.payload),
+        as_attachment=True,
+        download_name=recovered.filename,
     )
 
 

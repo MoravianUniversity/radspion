@@ -126,8 +126,8 @@ Missions are grouped by story arc (`groups.name`). Collapsible sections; complet
 | Element | Copy |
 |---------|------|
 | Panel title | **Recovered Data** |
-| Lede | Enter the data you recovered from this mission. Spacing and line breaks must be exact. |
-| Input | Multi-line textarea; placeholder `Field data` |
+| Lede | Text missions: Enter the data you recovered from this mission. Spacing and line breaks must be exact. File missions: Upload the file you recovered from this mission. |
+| Input | Text missions: multi-line textarea; placeholder `Field data`. File missions: **Upload file** band. |
 | Submit | **Submit data** |
 
 Paste from clipboard must preserve internal spacing and line breaks. Only leading and trailing whitespace is trimmed on submit.
@@ -140,8 +140,8 @@ Section order: **Recovered Data** (agency archives) → **Mission Debrief** (exp
 |---------|------|
 | Archives title | **Recovered Data** |
 | Archives lede | The following data is secured in agency archives. |
-| Display | Stored `completion_data` (recovered data) in a `<pre>` block; multi-line; height fits content |
-| Copy control | Clipboard button on the archives block |
+| Display | Text missions: stored `completion_data` in a `<pre>` block. File missions: archived filename and a **Download file** link. |
+| Copy control | Clipboard button on text archives |
 
 Never expose `completion_data` to **active** missions in API or UI.
 

@@ -137,8 +137,13 @@ paths:
       tags: [Agent]
       summary: Submit mission data
       description: |
-        Trims leading and trailing whitespace from `completion_data`. Comparison is
-        case-sensitive. Internal newlines and spacing must match exactly.
+        Text missions send JSON `{ "completion_data": "..." }`. The server trims
+        leading and trailing whitespace; comparison is case-sensitive. Internal
+        newlines and spacing must match exactly.
+
+        File missions send `multipart/form-data` with field `file`. Matching is
+        by SHA-256 of the uploaded bytes against the digest stored at seed time.
+        The uploaded filename is ignored.
 
         When `outcome` is `success`, the mission identified by `slug` is marked completed for
         the signed-in agent and listing sync runs. `new_missions` lists missions that became
@@ -161,6 +166,15 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/SubmitRequest"
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Recovered mission file (max 3 MB)
       responses:
         "200":
           description: Data submission result
@@ -190,11 +204,13 @@ paths:
                     outcome: invalid
                     message: We received your transmission, but the recovered data does not match mission parameters.
         "400":
-          description: Missing or empty `completion_data`
+          description: Missing or empty `completion_data` or `file`, or the wrong body type for the mission
         "401":
           description: Not signed in
         "404":
           description: Unknown `slug`, or mission not on the agent's mission list
+        "413":
+          description: Uploaded file exceeds the 3 MB cap
 
 components:
   securitySchemes:

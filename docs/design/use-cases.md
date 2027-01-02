@@ -333,7 +333,7 @@ Clearance `HIDDEN-CLEARANCE` → `es-hidden` appears `active` (hint on ES: Beta 
 
 **Actor:** Alice  
 **Requires:** UC-021  
-Can complete **es-beta** when listed; submit `COMPLETE es-beta`.
+Can complete **es-beta** when listed; upload the `es-beta.bin` answer file.
 
 ---
 
