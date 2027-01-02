@@ -90,6 +90,7 @@ def _mission(
         access_rule=access_rule,
         clearance_code=clearance_code,
         requires_complete=requires_complete,
+        completion_kind="text",
         completion_data=f"{slug}-data",
         brief_markdown="brief",
         debrief_markdown="debrief",
@@ -249,6 +250,49 @@ def test_load_pack_rejects_empty_group(tmp_path: Path):
     pack_root.mkdir()
     (pack_root / "storyline.yaml").write_text("group: '   '\nmissions: []\n", encoding="utf-8")
     with pytest.raises(StorylineError, match="group must be a non-empty string"):
+        load_pack(pack_root)
+
+
+def test_load_pack_reads_completion_file(tmp_path: Path):
+    pack_root = tmp_path / "file-pack"
+    write_minimal_pack(
+        pack_root,
+        storyline="""group: File Pack
+missions:
+  - slug: alpha
+    title: Alpha
+    access: open
+    completion_file: answer.bin
+""",
+    )
+    payload = b"FILE-ANSWER\x00"
+    (pack_root / "alpha" / "answer.bin").write_bytes(payload)
+
+    pack = load_pack(pack_root)
+    mission = pack.missions[0]
+    assert mission.completion_kind == "file"
+    assert mission.completion_filename == "answer.bin"
+    assert mission.completion_file == payload
+    assert mission.completion_data == ""
+    sql = generate_sql(pack)
+    assert "completion_kind" in sql
+    assert payload.hex() in sql
+
+
+def test_load_pack_rejects_both_completion_fields(tmp_path: Path):
+    pack_root = tmp_path / "pack"
+    write_minimal_pack(
+        pack_root,
+        storyline="""group: Test Group
+missions:
+  - slug: alpha
+    title: Alpha
+    access: open
+    completion_data: ALPHA-DATA
+    completion_file: answer.bin
+""",
+    )
+    with pytest.raises(StorylineError, match="exactly one of completion_data or completion_file"):
         load_pack(pack_root)
 
 

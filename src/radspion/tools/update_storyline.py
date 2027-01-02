@@ -139,7 +139,7 @@ def update_storyline(
         tty = sys.stdin.isatty() if is_tty is None else is_tty
         if not confirm_sensitive_changes(auto_yes=auto_yes, is_tty=tty):
             raise StorylineUpdateAborted(
-                "Update aborted. Sensitive clearance/completion_data changes were not confirmed. "
+                "Update aborted. Sensitive clearance/completion changes were not confirmed. "
                 "Re-run with -y/--yes after review, or answer y at the prompt.",
             )
 

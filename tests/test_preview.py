@@ -99,6 +99,7 @@ def test_load_mission_reads_pack_files(missions_env: Path):
 
     assert mission.slug == "alpha"
     assert mission.title == "Alpha Mission"
+    assert mission.completion_kind == "text"
     assert mission.completion_data == "DONE alpha"
     assert "Preview **brief** text." in mission.brief_markdown
 

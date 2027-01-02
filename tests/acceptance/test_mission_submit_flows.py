@@ -19,14 +19,16 @@ from tests.acceptance.helpers.mission_detail import (
     expect_mission_page_status,
     open_mission,
     submit_mission_data,
+    submit_mission_file,
 )
+from tests.helpers import BETA_FILE_PAYLOAD, GAMMA_FILE_PAYLOAD
 
 
 def test_uc_028_alice_completes_es_beta(page: Page, live_app: LiveApp, login_as) -> None:
-    """Alice submits correct data for es-beta; mission completes; es-delta stays hidden."""
+    """Alice submits the es-beta file; mission completes; es-delta stays hidden."""
     open_mission(page, live_app.base_url, login_as, "alice", "es-beta")
 
-    submit_mission_data(page, "COMPLETE es-beta")
+    submit_mission_file(page, "renamed.bin", BETA_FILE_PAYLOAD)
     expect_transmission_outcome_heading(page, "Data", "Accepted")
     dismiss_data_accepted_reload_mission(page)
 
@@ -36,10 +38,10 @@ def test_uc_028_alice_completes_es_beta(page: Page, live_app: LiveApp, login_as)
 
 
 def test_uc_022_alice_wrong_mission_data(page: Page, live_app: LiveApp, login_as) -> None:
-    """Wrong data on es-beta shows verification failed; mission stays active."""
+    """Wrong file on es-beta shows verification failed; mission stays active."""
     open_mission(page, live_app.base_url, login_as, "alice", "es-beta")
 
-    submit_mission_data(page, "WRONG-DATA")
+    submit_mission_file(page, "wrong.bin", b"WRONG-DATA")
     expect_transmission_outcome_heading(page, "Verification", "Failed")
     expect_modal_message_contains(page, INVALID_SUBMIT_MESSAGE)
     dismiss_transmission_modal_ok(page)
@@ -52,7 +54,7 @@ def test_uc_032_es_delta_lists_after_both_branches(page: Page, live_app: LiveApp
     """Completing es-beta then es-gamma lists es-delta."""
     open_mission(page, live_app.base_url, login_as, "alice", "es-beta")
 
-    submit_mission_data(page, "COMPLETE es-beta")
+    submit_mission_file(page, "renamed.bin", BETA_FILE_PAYLOAD)
     expect_transmission_outcome_heading(page, "Data", "Accepted")
     dismiss_data_accepted_reload_mission(page)
 
@@ -60,7 +62,7 @@ def test_uc_032_es_delta_lists_after_both_branches(page: Page, live_app: LiveApp
     expect_mission_absent_from_dashboard(page, "es-delta")
 
     open_mission(page, live_app.base_url, login_as, "alice", "es-gamma")
-    submit_mission_data(page, "COMPLETE es-gamma")
+    submit_mission_file(page, "notes.txt", GAMMA_FILE_PAYLOAD)
     expect_transmission_outcome_heading(page, "Data", "Accepted")
     expect_modal_lists_mission_slugs(page, ["es-delta"])
     dismiss_data_accepted_reload_mission(page)

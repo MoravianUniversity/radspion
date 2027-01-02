@@ -12,12 +12,14 @@ from radspion.activity import (
     sort_storylines,
 )
 from radspion.codename import DUPLICATE_CODENAME_MESSAGE, SUCCESS_MESSAGE, CodenameUpdateResult
+from radspion.completion import COMPLETION_KIND_FILE, COMPLETION_KIND_TEXT, sha256_hex
 from radspion.missions import (
     DashboardGroup,
     DashboardMission,
     ListedMissionContent,
     MissionListResult,
     MissionSummary,
+    RecoveredFile,
 )
 from radspion.personnel import PersonnelFile, ServiceRecordEntry, service_record_sort_key
 from radspion.user import User
@@ -519,7 +521,9 @@ class DatabaseRadspionStorage:
                        ams.status,
                        m.brief_markdown,
                        m.debrief_markdown,
-                       m.completion_data
+                       m.completion_kind,
+                       m.completion_data,
+                       m.completion_filename
                 FROM agent_mission_status ams
                 JOIN missions m ON m.id = ams.mission_id
                 WHERE ams.user_id = ? AND m.slug = ?
@@ -530,14 +534,70 @@ class DatabaseRadspionStorage:
             raise DatabaseError(f"Database error loading mission detail: {exc}") from exc
         if row is None:
             return None
-        recovered = row["completion_data"] if row["status"] == "completed" else None
+        completed = row["status"] == "completed"
+        recovered = None
+        recovered_filename = None
+        if completed and row["completion_kind"] == COMPLETION_KIND_TEXT:
+            recovered = row["completion_data"]
+        elif completed and row["completion_kind"] == COMPLETION_KIND_FILE:
+            recovered_filename = row["completion_filename"]
         return ListedMissionContent(
             slug=row["slug"],
             title=row["title"],
             status=row["status"],
             brief_markdown=row["brief_markdown"],
             debrief_markdown=row["debrief_markdown"],
+            completion_kind=row["completion_kind"],
             completion_data=recovered,
+            completion_filename=recovered_filename,
+        )
+
+    def get_listed_submission_kind(self, user_id: int, slug: str) -> str | None:
+        """Return completion_kind for a listed mission, or None if unlisted."""
+        try:
+            row = self._conn.execute(
+                """
+                SELECT m.completion_kind
+                FROM agent_mission_status ams
+                JOIN missions m ON m.id = ams.mission_id
+                WHERE ams.user_id = ? AND m.slug = ?
+                """,
+                (user_id, slug),
+            ).fetchone()
+        except sqlite3.Error as exc:
+            raise DatabaseError(f"Database error loading mission kind: {exc}") from exc
+        if row is None:
+            return None
+        return row["completion_kind"]
+
+    def get_recovered_file(self, user_id: int, slug: str) -> RecoveredFile | None:
+        """Return the archived answer file for a completed listed file mission."""
+        try:
+            row = self._conn.execute(
+                """
+                SELECT ams.status,
+                       m.completion_kind,
+                       m.completion_filename,
+                       m.completion_file
+                FROM agent_mission_status ams
+                JOIN missions m ON m.id = ams.mission_id
+                WHERE ams.user_id = ? AND m.slug = ?
+                """,
+                (user_id, slug),
+            ).fetchone()
+        except sqlite3.Error as exc:
+            raise DatabaseError(f"Database error loading recovered file: {exc}") from exc
+        if (
+            row is None
+            or row["status"] != "completed"
+            or row["completion_kind"] != COMPLETION_KIND_FILE
+            or not row["completion_filename"]
+            or row["completion_file"] is None
+        ):
+            return None
+        return RecoveredFile(
+            filename=row["completion_filename"],
+            payload=bytes(row["completion_file"]),
         )
 
     def grant_clearance(self, user_id: int, clearance_code: str) -> MissionListResult:
@@ -648,7 +708,10 @@ class DatabaseRadspionStorage:
         try:
             row = self._conn.execute(
                 """
-                SELECT ams.status, m.id AS mission_id, m.completion_data
+                SELECT ams.status,
+                       m.id AS mission_id,
+                       m.completion_kind,
+                       m.completion_data
                 FROM agent_mission_status ams
                 JOIN missions m ON m.id = ams.mission_id
                 WHERE ams.user_id = ? AND m.slug = ?
@@ -664,25 +727,73 @@ class DatabaseRadspionStorage:
                     message="This mission is already marked complete.",
                 )
 
-            if row["completion_data"] != completion_data:
+            if (
+                row["completion_kind"] != COMPLETION_KIND_TEXT
+                or row["completion_data"] != completion_data
+            ):
                 return MissionListResult(outcome="invalid")
 
-            listed_before = self._listed_mission_summaries(user_id)
-            self._conn.execute(
-                """
-                UPDATE agent_mission_status
-                SET status = 'completed',
-                    completed_at = datetime('now')
-                WHERE user_id = ? AND mission_id = ?
-                """,
-                (user_id, row["mission_id"]),
-            )
-            self.sync_mission_status(user_id)
-            listed_after = self._listed_mission_summaries(user_id)
-            new_slugs = sorted(set(listed_after) - set(listed_before))
-            new_missions = tuple(listed_after[s] for s in new_slugs)
-            self._conn.commit()
+            return self._complete_listed_mission(user_id, row["mission_id"])
         except sqlite3.Error as exc:
             raise DatabaseError(f"Database error submitting mission data: {exc}") from exc
 
+    def submit_mission_file(
+        self,
+        user_id: int,
+        slug: str,
+        payload: bytes,
+    ) -> MissionListResult | None:
+        """
+        Submit a recovered mission file (UC-021).
+
+        Comparison uses the stored SHA-256 digest. Returns None when the
+        mission is not on the agent's list.
+        """
+        try:
+            row = self._conn.execute(
+                """
+                SELECT ams.status,
+                       m.id AS mission_id,
+                       m.completion_kind,
+                       m.completion_digest
+                FROM agent_mission_status ams
+                JOIN missions m ON m.id = ams.mission_id
+                WHERE ams.user_id = ? AND m.slug = ?
+                """,
+                (user_id, slug),
+            ).fetchone()
+            if row is None:
+                return None
+
+            if row["status"] == "completed":
+                return MissionListResult(
+                    outcome="already_done",
+                    message="This mission is already marked complete.",
+                )
+
+            if row["completion_kind"] != COMPLETION_KIND_FILE or row[
+                "completion_digest"
+            ] != sha256_hex(payload):
+                return MissionListResult(outcome="invalid")
+
+            return self._complete_listed_mission(user_id, row["mission_id"])
+        except sqlite3.Error as exc:
+            raise DatabaseError(f"Database error submitting mission file: {exc}") from exc
+
+    def _complete_listed_mission(self, user_id: int, mission_id: int) -> MissionListResult:
+        listed_before = self._listed_mission_summaries(user_id)
+        self._conn.execute(
+            """
+            UPDATE agent_mission_status
+            SET status = 'completed',
+                completed_at = datetime('now')
+            WHERE user_id = ? AND mission_id = ?
+            """,
+            (user_id, mission_id),
+        )
+        self.sync_mission_status(user_id)
+        listed_after = self._listed_mission_summaries(user_id)
+        new_slugs = sorted(set(listed_after) - set(listed_before))
+        new_missions = tuple(listed_after[s] for s in new_slugs)
+        self._conn.commit()
         return MissionListResult(outcome="success", new_missions=new_missions)

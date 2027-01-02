@@ -61,7 +61,11 @@ Story-arc label for dashboard sections and operator navigation.
 | `debrief_markdown` | `TEXT` | NOT NULL |
 | `group_id` | `INTEGER` | NOT NULL, FK → `groups` |
 | `access_rule` | `TEXT` | NOT NULL, CHECK (see enums above) |
-| `completion_data` | `TEXT` | NOT NULL — mission **completion data**; may include newlines |
+| `completion_kind` | `TEXT` | NOT NULL, DEFAULT `'text'`, CHECK `IN ('text', 'file')` |
+| `completion_data` | `TEXT` | NOT NULL — text answer; empty string for file missions |
+| `completion_filename` | `TEXT` | NULL except file missions — original pack filename for download |
+| `completion_file` | `BLOB` | NULL except file missions — expected file bytes |
+| `completion_digest` | `TEXT` | NULL except file missions — SHA-256 hex of `completion_file` |
 
 **Consistency rules:**
 

@@ -179,9 +179,9 @@
                 </div>
                 {% if mission.status == 'completed' and mission.slug in intel_missions %}
                   <template data-intel-content="data:{{ mission.slug }}">
-                    <div class="recovered-data__block">
-                      <pre class="recovered-data__value text-mono">{{ intel_missions[mission.slug].recovered_data }}</pre>
-                    </div>
+                    {% with mission = intel_missions[mission.slug] %}
+                      {% include "agent/_recovered_archive.html" %}
+                    {% endwith %}
                   </template>
                   <template data-intel-content="brief:{{ mission.slug }}">
                     <article class="mission-markdown markdown-body">{{ intel_missions[mission.slug].brief_html }}</article>

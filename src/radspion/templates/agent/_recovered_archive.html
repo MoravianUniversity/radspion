@@ -1,0 +1,15 @@
+{# Archived recovered data for a completed mission. Text missions show the
+   stored string; file missions show the filename and a download link. #}
+<div class="recovered-data__block">
+  {% if mission.submission_kind == 'file' %}
+    <p class="recovered-data__filename text-mono">{{ mission.recovered_filename }}</p>
+    {% if not is_preview %}
+      <a
+        class="recovered-data__download"
+        href="{{ url_for('agent.recovered_file', slug=mission.slug) }}"
+      >Download file</a>
+    {% endif %}
+  {% else %}
+    <pre class="recovered-data__value text-mono">{{ mission.recovered_data }}</pre>
+  {% endif %}
+</div>

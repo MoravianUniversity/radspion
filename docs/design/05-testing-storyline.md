@@ -2,7 +2,7 @@
 
 Generic mission chain for **local testing** and use-case acceptance. **Not used in production.**
 
-**Orientation** includes `basic-training` (`open`). **Testing Storyline** exercises shared clearance codes (`EXAMPLE-CLEARANCE`, `HIDDEN-CLEARANCE`), list prerequisites, a hidden side mission, and a two-prereq finale. Agent UI vocabulary: [06-agent-experience.md](06-agent-experience.md).
+**Orientation** includes `basic-training` (`open`). **Testing Storyline** exercises shared clearance codes (`EXAMPLE-CLEARANCE`, `HIDDEN-CLEARANCE`), list prerequisites, a hidden side mission, file answers, and a two-prereq finale. Agent UI vocabulary: [06-agent-experience.md](06-agent-experience.md).
 
 Seed: [`src/radspion/sql/seed_testing_storyline.sql`](../../src/radspion/sql/seed_testing_storyline.sql).  
 Details: [04-example-data-walkthrough.md](04-example-data-walkthrough.md). Always refer to missions by **slug**.
@@ -33,11 +33,13 @@ Four sample agents; each illustrates a distinct progress state:
 | slug | access_rule | Listed when |
 |------|-------------|-------------|
 | es-alpha | clearance_code | Clearance **EXAMPLE-CLEARANCE** |
-| es-beta | clearance_code | Clearance **EXAMPLE-CLEARANCE** |
+| es-beta | clearance_code | Clearance **EXAMPLE-CLEARANCE**; binary file answer `es-beta.bin` |
 | es-hidden | clearance_code | Clearance **HIDDEN-CLEARANCE** (hint on ES: Beta brief) |
-| es-gamma | requires_complete | **es-alpha** completed |
+| es-gamma | requires_complete | **es-alpha** completed; text file answer `es-gamma.txt` |
 | es-delta | requires_complete | **es-beta** and **es-gamma** completed |
 
 A mission never combines **`clearance_code`** with **`mission_list_requires`**.
+
+Alice already has `es-beta` and `es-gamma` listed, so those two missions are the local file-upload checks. Upload [`tests/fixtures/es-beta.bin`](../../tests/fixtures/es-beta.bin) for Beta and [`tests/fixtures/es-gamma.txt`](../../tests/fixtures/es-gamma.txt) for Gamma. Matching is by file content, so a renamed copy still works.
 
 **es-hidden** and **es-delta** do not list further missions after completion.

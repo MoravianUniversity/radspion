@@ -69,9 +69,7 @@
                         {% endfor %}
                       </div>
                     </div>
-                    <div class="recovered-data__block">
-                      <pre class="recovered-data__value text-mono">{{ mission.recovered_data }}</pre>
-                    </div>
+                    {% include "agent/_recovered_archive.html" %}
                   </div>
 
                   <template data-intel-content="brief:{{ mission.slug }}">

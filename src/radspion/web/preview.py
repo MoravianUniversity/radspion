@@ -29,14 +29,22 @@ def mission_detail():
     except MissionFilesError as exc:
         abort(404, description=str(exc))
 
-    recovered_data = source.completion_data if status == "completed" else None
+    recovered_data = None
+    recovered_filename = None
+    if status == "completed":
+        if source.completion_kind == "file":
+            recovered_filename = source.completion_filename
+        else:
+            recovered_data = source.completion_data
     mission = MissionDetail(
         slug=source.slug,
         title=source.title,
         status=status,
         brief_html=render_mission_markdown(source.brief_markdown),
         debrief_html=render_mission_markdown(source.debrief_markdown),
+        submission_kind=source.completion_kind,
         recovered_data=recovered_data,
+        recovered_filename=recovered_filename,
     )
 
     return render_template(

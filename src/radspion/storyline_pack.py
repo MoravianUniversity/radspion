@@ -8,6 +8,14 @@ from pathlib import Path
 
 import yaml
 
+from radspion.completion import (
+    COMPLETION_KIND_FILE,
+    COMPLETION_KIND_TEXT,
+    CompletionFileError,
+    load_completion_file,
+    sha256_hex,
+    validate_completion_filename,
+)
 from radspion.markdown_collapsible import validate_collapsible_markdown
 
 STORYLINE_FILE = "storyline.yaml"
@@ -27,9 +35,13 @@ class MissionSpec:
     access_rule: str
     clearance_code: str | None
     requires_complete: tuple[str, ...]
+    completion_kind: str
     completion_data: str
     brief_markdown: str
     debrief_markdown: str
+    completion_filename: str | None = None
+    completion_file: bytes | None = None
+    completion_digest: str | None = None
 
 
 @dataclass(frozen=True)
@@ -115,6 +127,33 @@ def parse_access(raw: object, slug: str) -> tuple[str, str | None, tuple[str, ..
         f"Mission {slug!r}: access must be exactly one of open, clearance_code, "
         "or requires_complete",
     )
+
+
+def parse_completion(
+    raw: dict,
+    pack_root: Path,
+    slug: str,
+) -> tuple[str, str, str | None, bytes | None, str | None]:
+    """Return completion kind, text answer, filename, bytes, and digest."""
+    has_data = "completion_data" in raw
+    has_file = "completion_file" in raw
+    if has_data == has_file:
+        raise StorylineError(
+            f"Mission {slug!r}: set exactly one of completion_data or completion_file",
+        )
+
+    if has_data:
+        completion_data = raw.get("completion_data")
+        if not isinstance(completion_data, str) or not completion_data.strip():
+            raise StorylineError(f"Mission {slug!r}: completion_data must be a non-empty string")
+        return COMPLETION_KIND_TEXT, completion_data.strip(), None, None, None
+
+    try:
+        filename = validate_completion_filename(raw.get("completion_file"), slug)
+        payload = load_completion_file(pack_root / slug, filename, slug)
+    except CompletionFileError as exc:
+        raise StorylineError(str(exc)) from exc
+    return COMPLETION_KIND_FILE, "", filename, payload, sha256_hex(payload)
 
 
 def discover_mission_dirs(pack_root: Path) -> set[str]:
@@ -211,9 +250,11 @@ def load_pack(pack_root: Path) -> StorylinePack:
         if not isinstance(title, str) or not title.strip():
             raise StorylineError(f"Mission {slug!r}: title must be a non-empty string")
 
-        completion_data = raw.get("completion_data")
-        if not isinstance(completion_data, str) or not completion_data.strip():
-            raise StorylineError(f"Mission {slug!r}: completion_data must be a non-empty string")
+        completion_kind, completion_data, filename, payload, digest = parse_completion(
+            raw,
+            pack_root,
+            slug,
+        )
 
         if "access" not in raw:
             raise StorylineError(f"Mission {slug!r}: missing access")
@@ -229,7 +270,11 @@ def load_pack(pack_root: Path) -> StorylinePack:
                 access_rule=access_rule,
                 clearance_code=clearance_code,
                 requires_complete=requires_complete,
-                completion_data=completion_data.strip(),
+                completion_kind=completion_kind,
+                completion_data=completion_data,
+                completion_filename=filename,
+                completion_file=payload,
+                completion_digest=digest,
                 brief_markdown=brief,
                 debrief_markdown=debrief,
             ),
@@ -271,6 +316,18 @@ def sql_literal(text: str) -> str:
     return "'" + text.replace("'", "''") + "'"
 
 
+def sql_nullable(text: str | None) -> str:
+    if text is None:
+        return "NULL"
+    return sql_literal(text)
+
+
+def sql_blob(data: bytes | None) -> str:
+    if data is None:
+        return "NULL"
+    return "X'" + data.hex() + "'"
+
+
 def generate_sql(pack: StorylinePack) -> str:
     group_expr = f"(SELECT id FROM groups WHERE name = {sql_literal(pack.group)})"
     mission_rows: list[str] = []
@@ -283,7 +340,11 @@ def generate_sql(pack: StorylinePack) -> str:
             f"{sql_literal(mission.debrief_markdown)}, "
             f"{group_expr}, "
             f"{sql_literal(mission.access_rule)}, "
-            f"{sql_literal(mission.completion_data)}"
+            f"{sql_literal(mission.completion_kind)}, "
+            f"{sql_literal(mission.completion_data)}, "
+            f"{sql_nullable(mission.completion_filename)}, "
+            f"{sql_blob(mission.completion_file)}, "
+            f"{sql_nullable(mission.completion_digest)}"
             ")",
         )
 
@@ -291,7 +352,8 @@ def generate_sql(pack: StorylinePack) -> str:
         f"INSERT INTO groups (name) VALUES ({sql_literal(pack.group)});",
         "",
         "INSERT INTO missions (slug, title, brief_markdown, debrief_markdown, "
-        "group_id, access_rule, completion_data) VALUES",
+        "group_id, access_rule, completion_kind, completion_data, "
+        "completion_filename, completion_file, completion_digest) VALUES",
         "    " + ",\n    ".join(mission_rows) + ";",
     ]
 

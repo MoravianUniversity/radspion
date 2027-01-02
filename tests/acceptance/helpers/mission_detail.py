@@ -22,6 +22,19 @@ def submit_mission_data(page: Page, completion_data: str) -> None:
     page.get_by_role("button", name="Submit data").click()
 
 
+def attach_mission_file(page: Page, name: str, payload: bytes) -> None:
+    """Attach a recovered file without submitting it."""
+    page.locator(".recover__upload-input").set_input_files(
+        files=[{"name": name, "mimeType": "application/octet-stream", "buffer": payload}]
+    )
+
+
+def submit_mission_file(page: Page, name: str, payload: bytes) -> None:
+    """Attach a recovered file and submit it."""
+    attach_mission_file(page, name, payload)
+    page.get_by_role("button", name="Submit data").click()
+
+
 def expect_mission_page_status(page: Page, status: str) -> None:
     expect(page.locator(f".mission-detail__meta .status-badge--{status}")).to_be_visible()
 
