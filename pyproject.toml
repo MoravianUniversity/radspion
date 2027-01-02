@@ -18,6 +18,7 @@ delete_storyline = "radspion.tools.delete_storyline:main"
 preview_mission = "radspion.tools.preview:main"
 make_radspion_qr = "radspion.tools.make_radspion_qr:main"
 make_radspion_clearance_logo = "radspion.tools.make_radspion_clearance_logo:main"
+pngdata = "radspion.tools.pngdata:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
