@@ -96,6 +96,7 @@ Console commands are installed with `pip install -e .` (`.venv/bin/…` if the v
 | `preview_mission` | Local brief/debrief preview server |
 | `make_radspion_qr` | Branded QR PNG for clearance URLs |
 | `make_radspion_clearance_logo` | Logo + clearance code PNG for field assets |
+| `pngdata` | Add one Latin-1 tEXt keyword to a PNG, in place |
 
 Authoring docs: [missions/README.md](missions/README.md).
 
